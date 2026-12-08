@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="description" content="NEON STACK — juego arcade de bloques que caen, desarrollado con HTML5 Canvas, JavaScript y Web Audio API.">
+  <meta name="theme-color" content="#0b0820">
+  <title>NEON STACK · Arcade de bloques</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <!-- Fondo -->
+  <div class="bg-gradient" aria-hidden="true"></div>
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-vignette" aria-hidden="true"></div>
+
+  <main id="app">
+
+    <!-- ===================== MENÚ PRINCIPAL ===================== -->
+    <section class="screen screen--active" id="screen-menu">
+      <div class="menu">
+        <div class="logo">
+          <div class="logo__icon" aria-hidden="true">
+            <i class="b b--T"></i><i class="b b--T"></i><i class="b b--T"></i><i class="b b--I"></i>
+            <i class="b b--Z"></i><i class="b b--T"></i><i class="b b--S"></i><i class="b b--I"></i>
+          </div>
+          <h1 class="logo__title" aria-label="Neon Stack">
+            <span>N</span><span>E</span><span>O</span><span>N</span>
+            <span class="gap"></span>
+            <span>S</span><span>T</span><span>A</span><span>C</span><span>K</span>
+          </h1>
+          <p class="logo__subtitle">Arcade de bloques · Edición 2026</p>
+        </div>
+
+        <nav class="menu__nav" aria-label="Menú principal">
+          <button class="btn btn--primary" data-nav="modes"><span class="btn__icon">▶</span> Jugar</button>
+          <button class="btn" data-nav="options">Opciones</button>
+          <button class="btn" data-nav="controls">Controles</button>
+          <button class="btn" data-nav="scores">Récords</button>
+        </nav>
+
+        <div class="menu__best">Mejor puntuación · <strong id="menu-best">0</strong></div>
+      </div>
+      <footer class="credits">HTML5 Canvas · JavaScript · Web Audio API</footer>
+    </section>
+
+    <!-- ===================== SELECCIÓN DE MODO ===================== -->
+    <section class="screen" id="screen-modes">
+      <div class="panel panel--wide">
+        <header class="panel__header">
+          <button class="btn-back" data-nav="menu" aria-label="Volver">←</button>
+          <h2>Elige un modo</h2>
+        </header>
+        <div class="modes">
+          <button class="mode-card mode-card--cyan" data-mode="marathon">
+            <div class="mode-card__icon">∞</div>
+            <h3>Maratón</h3>
+            <p>El clásico. La velocidad aumenta cada 10 líneas. ¿Hasta dónde llegarás?</p>
+          </button>
+          <button class="mode-card mode-card--purple" data-mode="sprint">
+            <div class="mode-card__icon">40</div>
+            <h3>Sprint</h3>
+            <p>Completa 40 líneas en el menor tiempo posible. Precisión y velocidad.</p>
+          </button>
+          <button class="mode-card mode-card--pink" data-mode="ultra">
+            <div class="mode-card__icon">2:00</div>
+            <h3>Ultra</h3>
+            <p>Dos minutos. Consigue la máxima puntuación antes de que acabe el tiempo.</p>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== OPCIONES ===================== -->
+    <section class="screen" id="screen-options">
+      <div class="panel">
+        <header class="panel__header">
+          <button class="btn-back" data-nav="menu" aria-label="Volver">←</button>
+          <h2>Opciones</h2>
+        </header>
+
+        <form id="options-form" class="options" onsubmit="return false">
+          <h3 class="options__group">Jugador</h3>
+          <label class="opt">
+            <span class="opt__label">Nombre</span>
+            <input type="text" class="text-input" data-setting="playerName" maxlength="12" autocomplete="off" spellcheck="false">
+          </label>
+
+          <h3 class="options__group">Audio</h3>
+          <label class="opt">
+            <span class="opt__label">Música</span>
+            <span class="opt__ctrl">
+              <input type="range" min="0" max="100" step="5" data-setting="musicVolume" data-scale="100">
+              <output data-for="musicVolume" data-format="pct"></output>
+            </span>
+          </label>
+          <label class="opt">
+            <span class="opt__label">Efectos de sonido</span>
+            <span class="opt__ctrl">
+              <input type="range" min="0" max="100" step="5" data-setting="sfxVolume" data-scale="100">
+              <output data-for="sfxVolume" data-format="pct"></output>
+            </span>
+          </label>
+
+          <h3 class="options__group">Jugabilidad</h3>
+          <label class="opt">
+            <span class="opt__label">Nivel inicial <small>(Maratón)</small></span>
+            <span class="opt__ctrl">
+              <input type="range" min="1" max="15" step="1" data-setting="startLevel">
+              <output data-for="startLevel" data-format="int"></output>
+            </span>
+          </label>
+          <label class="opt">
+            <span class="opt__label">Pieza fantasma</span>
+            <input type="checkbox" class="switch" data-setting="ghost">
+          </label>
+
+          <h3 class="options__group">Visual</h3>
+          <div class="opt">
+            <span class="opt__label">Estilo de bloques</span>
+            <div class="seg" role="radiogroup">
+              <label><input type="radio" name="blockStyle" value="neon" data-setting="blockStyle"><span>Neón</span></label>
+              <label><input type="radio" name="blockStyle" value="retro" data-setting="blockStyle"><span>Retro</span></label>
+            </div>
+          </div>
+          <label class="opt">
+            <span class="opt__label">Cuadrícula</span>
+            <input type="checkbox" class="switch" data-setting="grid">
+          </label>
+          <label class="opt">
+            <span class="opt__label">Partículas</span>
+            <input type="checkbox" class="switch" data-setting="particles">
+          </label>
+          <label class="opt">
+            <span class="opt__label">Vibración de pantalla</span>
+            <input type="checkbox" class="switch" data-setting="shake">
+          </label>
+          <label class="opt">
+            <span class="opt__label">Fondo animado</span>
+            <input type="checkbox" class="switch" data-setting="animatedBg">
+          </label>
+
+          <h3 class="options__group">Manejo avanzado</h3>
+          <label class="opt">
+            <span class="opt__label">DAS <small>(retardo al mantener)</small></span>
+            <span class="opt__ctrl">
+              <input type="range" min="50" max="300" step="10" data-setting="das">
+              <output data-for="das" data-format="ms"></output>
+            </span>
+          </label>
+          <label class="opt">
+            <span class="opt__label">ARR <small>(velocidad de repetición)</small></span>
+            <span class="opt__ctrl">
+              <input type="range" min="0" max="100" step="5" data-setting="arr">
+              <output data-for="arr" data-format="ms"></output>
+            </span>
+          </label>
+
+          <div class="options__actions">
+            <button type="button" class="btn btn--ghost btn--small" id="btn-reset-options">Restablecer valores</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ===================== CONTROLES ===================== -->
+    <section class="screen" id="screen-controls">
+      <div class="panel">
+        <header class="panel__header">
+          <button class="btn-back" data-nav="menu" aria-label="Volver">←</button>
+          <h2>Controles</h2>
+        </header>
+
+        <div class="controls">
+          <div class="ctrl"><span class="ctrl__keys"><kbd>←</kbd><kbd>→</kbd></span><span>Mover pieza</span></div>
+          <div class="ctrl"><span class="ctrl__keys"><kbd>↓</kbd></span><span>Caída suave</span></div>
+          <div class="ctrl"><span class="ctrl__keys"><kbd class="wide">Espacio</kbd></span><span>Caída instantánea</span></div>
+          <div class="ctrl"><span class="ctrl__keys"><kbd>↑</kbd><kbd>X</kbd></span><span>Girar en sentido horario</span></div>
+          <div class="ctrl"><span class="ctrl__keys"><kbd>Z</kbd><kbd class="wide">Ctrl</kbd></span><span>Girar en sentido antihorario</span></div>
+          <div class="ctrl"><span class="ctrl__keys"><kbd>C</kbd><kbd class="wide">Shift</kbd></span><span>Reservar pieza</span></div>
+          <div class="ctrl"><span class="ctrl__keys"><kbd class="wide">Esc</kbd><kbd>P</kbd></span><span>Pausa</span></div>
+          <p class="note">También puedes usar <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> para moverte y <kbd>Q</kbd><kbd>E</kbd> para girar. En móvil y tablet aparecen controles táctiles en pantalla.</p>
+        </div>
+
+        <h3 class="options__group">Puntuación</h3>
+        <div class="score-guide">
+          <div><span>Simple</span><strong>100 × nivel</strong></div>
+          <div><span>Doble</span><strong>300 × nivel</strong></div>
+          <div><span>Triple</span><strong>500 × nivel</strong></div>
+          <div><span>Cuádruple</span><strong>800 × nivel</strong></div>
+          <div><span>T-Spin</span><strong>400 – 1600 × nivel</strong></div>
+          <div><span>Back-to-back</span><strong>× 1,5</strong></div>
+          <div><span>Combo</span><strong>+50 × combo × nivel</strong></div>
+          <div><span>Tablero limpio</span><strong>+3000 × nivel</strong></div>
+          <div><span>Caída suave / instantánea</span><strong>1 / 2 por celda</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== RÉCORDS ===================== -->
+    <section class="screen" id="screen-scores">
+      <div class="panel panel--wide">
+        <header class="panel__header">
+          <button class="btn-back" data-nav="menu" aria-label="Volver">←</button>
+          <h2>Récords</h2>
+        </header>
+        <div class="tabs" role="tablist">
+          <button class="tab is-active" data-tab="marathon" role="tab">Maratón</button>
+          <button class="tab" data-tab="sprint" role="tab">Sprint 40</button>
+          <button class="tab" data-tab="ultra" role="tab">Ultra 2:00</button>
+        </div>
+        <div class="table-wrap">
+          <table class="scores">
+            <thead id="scores-head"></thead>
+            <tbody id="scores-body"></tbody>
+          </table>
+        </div>
+        <div class="options__actions">
+          <button class="btn btn--ghost btn--small" id="btn-clear-scores">Borrar récords</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== PARTIDA ===================== -->
+    <section class="screen screen--game" id="screen-game">
+      <div class="game">
+        <aside class="game__side game__side--left">
+          <div class="card card--hold">
+            <h4>Reserva</h4>
+            <canvas id="hold-canvas"></canvas>
+          </div>
+          <div class="card card--stats">
+            <div class="stat stat--score"><span>Puntos</span><strong id="hud-score">0</strong></div>
+            <div class="stat"><span>Nivel</span><strong id="hud-level">1</strong></div>
+            <div class="stat"><span>Líneas</span><strong id="hud-lines">0</strong></div>
+            <div class="stat"><span>Tiempo</span><strong id="hud-time">00:00.00</strong></div>
+            <div class="stat stat--goal" id="hud-goal-wrap"><span id="hud-goal-label">Restantes</span><strong id="hud-goal">40</strong></div>
+          </div>
+        </aside>
+
+        <div class="game__board">
+          <div class="board-frame" id="board-frame">
+            <canvas id="board-canvas"></canvas>
+            <div class="popups" id="popups"></div>
+
+            <div class="overlay overlay--countdown" id="overlay-countdown">
+              <span id="countdown-text">3</span>
+            </div>
+
+            <div class="overlay" id="overlay-pause">
+              <h2 class="overlay__title">Pausa</h2>
+              <button class="btn btn--primary" id="btn-resume">Continuar</button>
+              <button class="btn" id="btn-restart">Reiniciar</button>
+              <button class="btn btn--ghost" id="btn-quit">Menú principal</button>
+            </div>
+
+            <div class="overlay" id="overlay-over">
+              <h2 class="overlay__title" id="over-title">Fin de la partida</h2>
+              <p class="over-badge" id="over-badge"></p>
+              <div class="over-main">
+                <span id="over-main-label">Puntuación</span>
+                <strong id="over-main">0</strong>
+              </div>
+              <div class="over-stats" id="over-stats"></div>
+              <button class="btn btn--primary" id="btn-retry">Reintentar</button>
+              <button class="btn btn--ghost" id="btn-over-menu">Menú principal</button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="game__side game__side--right">
+          <div class="card card--next">
+            <h4>Siguiente</h4>
+            <canvas id="next-canvas"></canvas>
+          </div>
+          <div class="side-bottom">
+            <div class="mode-tag" id="mode-tag">Maratón</div>
+            <button class="btn btn--small btn--ghost" id="btn-pause">❚❚ Pausa</button>
+          </div>
+        </aside>
+      </div>
+
+      <!-- Controles táctiles (móvil / tablet) -->
+      <div class="touch" id="touch-controls">
+        <button class="tbtn tbtn--sm" data-action="hold" aria-label="Reservar">HOLD</button>
+        <button class="tbtn" data-action="ccw" aria-label="Girar antihorario">⟲</button>
+        <button class="tbtn" data-action="cw" aria-label="Girar horario">⟳</button>
+        <button class="tbtn tbtn--sm" data-action="pause" aria-label="Pausa">❚❚</button>
+        <button class="tbtn" data-action="left" aria-label="Izquierda">◀</button>
+        <button class="tbtn" data-action="soft" aria-label="Bajar">▼</button>
+        <button class="tbtn" data-action="right" aria-label="Derecha">▶</button>
+        <button class="tbtn tbtn--accent" data-action="hard" aria-label="Caída instantánea">⤓</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/background.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
